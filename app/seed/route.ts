@@ -2,8 +2,12 @@ import bcrypt from 'bcrypt';
 import postgres from 'postgres';
 import { invoices, customers, revenue, users } from '../lib/placeholder-data';
 
-const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
-
+const sql = postgres(process.env.POSTGRES_URL!, {
+  ssl: 'require',
+  connect_timeout: 30,
+  idle_timeout: 30,
+  max: 1,
+});
 async function seedUsers() {
   await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`;
   await sql`
@@ -111,7 +115,16 @@ export async function GET() {
     ]);
 
     return Response.json({ message: 'Database seeded successfully' });
-  } catch (error) {
-    return Response.json({ error }, { status: 500 });
-  }
+     } catch (error) {
+  console.error('Seed error:', error);
+  return Response.json(
+    {
+      message: 'Seed failed',
+      error: error instanceof Error ? error.message : String(error),
+    },
+    { status: 500 },
+  );
+       }
+
+       
 }
